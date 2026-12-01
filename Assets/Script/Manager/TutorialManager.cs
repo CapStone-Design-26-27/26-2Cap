@@ -240,6 +240,7 @@ public class TutorialManager : MonoBehaviour
         step = Step.Complete;
         SetInput(cameraInput: false, spawnInput: false);
         SpawnManager.Inst.CancelAim();
+        ScaleSystem.Inst.BeginClearPose();
 
         PlayerPrefs.SetInt(CompletedKey, 1);
         PlayerPrefs.Save();

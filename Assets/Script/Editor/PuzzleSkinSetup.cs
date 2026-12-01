@@ -38,10 +38,6 @@ public static class PuzzleSkinSetup
             rects.Select(rect => new SpriteNameFileIdPair(rect.name, rect.spriteID)));
         provider.Apply();
         atlas.SaveAndReimport();
-
-        var bg = (TextureImporter)AssetImporter.GetAtPath(Root + "bg_play.png");
-        Configure(bg, SpriteImportMode.Single);
-        bg.SaveAndReimport();
     }
 
     private static void Configure(TextureImporter importer, SpriteImportMode mode)

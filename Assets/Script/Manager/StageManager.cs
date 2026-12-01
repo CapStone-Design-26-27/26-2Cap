@@ -323,6 +323,7 @@ public class StageManager : MonoBehaviour
         if (SpawnManager.Inst != null)
             SpawnManager.Inst.CancelAim();
 
+        ScaleSystem.Inst.BeginClearPose();
         Debug.Log($"Stage {Stage} Clear");
         OnStageCleared?.Invoke(Stage);
         if (SaveManager.Inst != null) SaveManager.Inst.SaveGame();

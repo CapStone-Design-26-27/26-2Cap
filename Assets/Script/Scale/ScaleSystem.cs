@@ -14,6 +14,20 @@ public class ScaleSystem : SingletonDestroy<ScaleSystem>
     private readonly List<Basket> baskets = new List<Basket>();
 
     [SerializeField] private bool reserveOverviewHudSpace;
+    [Tooltip("클리어 후 저울이 수평으로 정렬되는 시간")]
+    [SerializeField, Min(0f)] private float clearLevelTime = 0.3f;
+
+    private struct ClearBallPose
+    {
+        public Rigidbody2D Body;
+        public Transform Basket;
+        public Vector3 LocalPosition;
+        public Quaternion LocalRotation;
+    }
+
+    private List<float> clearStartAngles;
+    private readonly List<ClearBallPose> clearBalls = new List<ClearBallPose>();
+    private float clearElapsed;
 
     public bool ReserveOverviewHudSpace => reserveOverviewHudSpace;
     public HangingNode Root => root;
@@ -94,6 +108,16 @@ public class ScaleSystem : SingletonDestroy<ScaleSystem>
     {
         if (root == null || GameManager.Inst.gameOver || GameManager.Inst.gamePaused) return;
 
+        if (clearStartAngles != null)
+        {
+            if (clearElapsed < clearLevelTime)
+            {
+                clearElapsed = Mathf.Min(clearElapsed + Time.fixedDeltaTime, clearLevelTime);
+                ApplyClearPose(clearElapsed / clearLevelTime);
+            }
+            return;
+        }
+
         root.RecalculateMass();
         root.Step(rootHook, Time.fixedDeltaTime);
 
@@ -111,9 +135,58 @@ public class ScaleSystem : SingletonDestroy<ScaleSystem>
         }
     }
 
+    public void BeginClearPose()
+    {
+        if (root == null || clearStartAngles != null) return;
+
+        clearStartAngles = GetAngles();
+        clearElapsed = 0f;
+        var captured = new HashSet<Rigidbody2D>();
+        foreach (Basket basket in baskets)
+        {
+            if (basket.Sensor == null) continue;
+            Transform basketTransform = basket.transform;
+            foreach (Rigidbody2D ball in basket.Sensor.Balls)
+            {
+                if (!captured.Add(ball)) continue;
+                clearBalls.Add(new ClearBallPose
+                {
+                    Body = ball,
+                    Basket = basketTransform,
+                    LocalPosition = basketTransform.InverseTransformPoint(ball.transform.position),
+                    LocalRotation = Quaternion.Inverse(basketTransform.rotation) * ball.transform.rotation
+                });
+            }
+        }
+
+        // 결과 화면에서는 공의 물리를 멈추고 바구니 안의 위치를 유지한다.
+        foreach (ClearBallPose ball in clearBalls)
+            ball.Body.simulated = false;
+
+        if (clearLevelTime <= 0f) ApplyClearPose(1f);
+    }
+
+    private void ApplyClearPose(float progress)
+    {
+        float eased = Mathf.SmoothStep(0f, 1f, progress);
+        for (int i = 0; i < allNodes.Count; i++)
+            allNodes[i].SetSnapAngle(Mathf.Lerp(clearStartAngles[i], 0f, eased));
+
+        root.SnapTree(rootHook);
+        foreach (ClearBallPose ball in clearBalls)
+        {
+            if (ball.Body == null) continue;
+            ball.Body.transform.SetPositionAndRotation(
+                ball.Basket.TransformPoint(ball.LocalPosition), ball.Basket.rotation * ball.LocalRotation);
+        }
+        Physics2D.SyncTransforms();
+    }
+
     // 모든 저울대와 바구니를 수평 자세로 즉시 되돌린다.
     public void ResetPose()
     {
+        clearStartAngles = null;
+        clearBalls.Clear();
         if (root == null) return;
 
         foreach (HangingNode node in allNodes)

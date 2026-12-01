@@ -750,8 +750,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23ac6ec33bb001f4e928219456c4561b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  angleText: {fileID: 0}
-  nextBall: {fileID: 0}
   btnOverview: {fileID: 802114313}
 --- !u!1 &420031049
 GameObject:

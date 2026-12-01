@@ -95,7 +95,7 @@ public class GameManager : Singleton<GameManager>
 
     public void TriggerGameOver()
     {
-        if (gameOver) return;
+        if (gameOver || StageManager.Inst?.IsCleared == true) return;
 
         // 튜토리얼 코드: 게임오버 대신 처음 배치로 되돌린다.
         if (TutorialManager.Inst != null)

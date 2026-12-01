@@ -27,6 +27,7 @@ public class AnimalDexUI : MonoBehaviour
     [SerializeField] private string title = "동물 도감";
     [SerializeField] private string subtitle = "같은 동물 둘이 만나면 다음 동물이 돼요";
     [SerializeField] private Color dimColor = new Color(0f, 0f, 0f, 0.45f);
+    [SerializeField] private int overlaySortingOrder = 100;
     [Tooltip("창 배경 (9-slice)")]
     [SerializeField] private Sprite panelSprite;
     [SerializeField] private Color panelColor = new Color(1f, 1f, 1f, 0.92f);
@@ -67,6 +68,7 @@ public class AnimalDexUI : MonoBehaviour
 
     private GameObject openButton;
     private GameObject overlay;
+    private Canvas overlayCanvas;
     private RectTransform viewport;
     private RectTransform content;
     private ScrollRect scroll;
@@ -131,6 +133,7 @@ public class AnimalDexUI : MonoBehaviour
         BallQueueUI.Inst?.CollapseInventory();
 
         overlay.SetActive(true);
+        ApplyOverlaySorting();
         Canvas.ForceUpdateCanvases();
         RebuildIfNeeded();
         scroll.verticalNormalizedPosition = 1f;
@@ -330,6 +333,10 @@ public class AnimalDexUI : MonoBehaviour
         Stretch(root);
         overlay = root.gameObject;
 
+        overlayCanvas = overlay.AddComponent<Canvas>();
+        overlay.AddComponent<GraphicRaycaster>();
+        ApplyOverlaySorting();
+
         // 화면 전체 반투명 배경. 뒤쪽 입력을 막고, 누르면 창을 닫는다.
         RectTransform backdrop = NewRect("Backdrop", root);
         Stretch(backdrop);
@@ -406,6 +413,13 @@ public class AnimalDexUI : MonoBehaviour
         scroll.content = content;
         scroll.movementType = ScrollRect.MovementType.Elastic;
         scroll.scrollSensitivity = 40f;
+    }
+
+    private void ApplyOverlaySorting()
+    {
+        if (overlayCanvas == null) return;
+        overlayCanvas.overrideSorting = true;
+        overlayCanvas.sortingOrder = overlaySortingOrder;
     }
 
     private static void AnchorTop(RectTransform rect, float y, float height, float sideInset)

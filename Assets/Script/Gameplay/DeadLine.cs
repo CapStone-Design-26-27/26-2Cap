@@ -19,8 +19,7 @@ public class DeadLine : MonoBehaviour
         // 합쳐져서 파괴된 공은 목록에서 제거
         ballsInZone.RemoveAll(c => c == null);
 
-        // 스테이지 시작 직후 초기 공이 떨어지며 선을 지나가는 것은 세지 않는다.
-        if (StageManager.Inst != null && StageManager.Inst.IsSettling)
+        if (StageManager.Inst != null && !StageManager.Inst.IsStageReady)
         {
             overTime = 0f;
             return;

@@ -121,8 +121,7 @@ public class ScaleSystem : SingletonDestroy<ScaleSystem>
         root.RecalculateMass();
         root.Step(rootHook, Time.fixedDeltaTime);
 
-        // 스테이지 시작 직후 초기 공이 자리 잡는 동안은 기울기 게임오버를 판정하지 않는다.
-        if (StageManager.Inst != null && StageManager.Inst.IsSettling) return;
+        if (StageManager.Inst != null && !StageManager.Inst.IsStageReady) return;
 
         foreach (Basket basket in baskets)
         {

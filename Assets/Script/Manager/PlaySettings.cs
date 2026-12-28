@@ -1,15 +1,11 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 public sealed class PlaySettings : MonoBehaviour
 {
     [SerializeField] private GameObject overlay;
-    [SerializeField] private GameObject settingsButton;
-    [SerializeField] private TMP_Text musicLabel;
     [SerializeField] private TMP_Text effectsLabel;
     [SerializeField] private TMP_Text vibrationLabel;
-    [SerializeField] private AudioSource music;
 
     internal static bool VibrationEnabled => PlayerPrefs.GetInt("VibrationEnabled", 1) != 0;
     internal static bool EffectsEnabled => PlayerPrefs.GetInt("SoundEffects", 1) != 0;
@@ -18,15 +14,10 @@ public sealed class PlaySettings : MonoBehaviour
     private bool previousPause;
     private float previousTimeScale;
 
-    private void Start() => RefreshAudio();
-
-    private void Update()
+    private void Start()
     {
-        var stage = StageManager.Inst;
-        bool countingDown = stage != null && stage.IsStageReady && stage.IsSettling &&
-            !stage.IsCleared && GameManager.Inst != null && !GameManager.Inst.gameOver;
-        if (settingsButton != null && settingsButton.activeSelf == countingDown)
-            settingsButton.SetActive(!countingDown);
+        if (effectsLabel != null) effectsLabel.text = Label("SFX", EffectsEnabled);
+        if (vibrationLabel != null) vibrationLabel.text = Label("VIBRATION", VibrationEnabled);
     }
 
     public void ToggleSettings()
@@ -37,7 +28,7 @@ public sealed class PlaySettings : MonoBehaviour
             Resume();
             return;
         }
-        if (GameManager.Inst == null || StageManager.Inst?.IsSettling == true) return;
+        if (GameManager.Inst == null) return;
         pausedGame = GameManager.Inst;
         previousPause = pausedGame.gamePaused;
         previousTimeScale = Time.timeScale;
@@ -67,12 +58,6 @@ public sealed class PlaySettings : MonoBehaviour
         SceneFlow.LoadTutorial();
     }
 
-    public void ToggleMusic()
-    {
-        Toggle("MusicEnabled");
-        RefreshAudio();
-    }
-
     public void ToggleEffects()
     {
         Toggle("SoundEffects");
@@ -83,17 +68,6 @@ public sealed class PlaySettings : MonoBehaviour
     {
         Toggle("VibrationEnabled");
         if (vibrationLabel != null) vibrationLabel.text = Label("VIBRATION", VibrationEnabled);
-    }
-
-    private void RefreshAudio()
-    {
-        bool enabled = PlayerPrefs.GetInt("MusicEnabled", 1) != 0;
-        if (musicLabel != null) musicLabel.text = Label("BGM", enabled);
-        effectsLabel.text = Label("SFX", EffectsEnabled);
-        vibrationLabel.text = Label("VIBRATION", VibrationEnabled);
-        if (music == null) return;
-        if (enabled && !music.isPlaying) music.Play();
-        else if (!enabled) music.Stop();
     }
 
     private static void Toggle(string key)

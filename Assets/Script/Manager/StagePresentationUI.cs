@@ -159,7 +159,6 @@ public sealed class StagePresentationUI : MonoBehaviour
         {
             title = $"STAGE {stage.Stage}",
             ready = stage.IsStageReady,
-            settling = stage.IsSettling,
             cleared = stage.IsCleared,
             hasNext = stage.HasNextStage,
             attemptFailed = stage.IsAttemptFailed,

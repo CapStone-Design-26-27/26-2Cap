@@ -14,17 +14,20 @@ public class BallQueueUI : MonoBehaviour
     [SerializeField] private GameObject inventoryPanel;
     [SerializeField] private RectTransform orderRoot;
     [SerializeField] private GameObject iconTemplate;
+    [SerializeField] private bool showOrderByDefault;
     private readonly List<GameObject> entries = new List<GameObject>();
     private Image nextLockBadge;
     private bool expanded;
 
     internal RectTransform NextButtonRect => (RectTransform)nextButton.transform;
+    internal bool IsOrderVisible => expanded;
 
     private void Awake()
     {
         Inst = this;
         nextButton.onClick.AddListener(ToggleInventory);
-        inventoryPanel.SetActive(false);
+        expanded = showOrderByDefault;
+        inventoryPanel.SetActive(expanded);
         iconTemplate.SetActive(false);
     }
 
@@ -52,8 +55,7 @@ public class BallQueueUI : MonoBehaviour
 
     private void HandleStageStarted(int stage)
     {
-        expanded = false;
-        inventoryPanel.SetActive(false);
+        if (!showOrderByDefault) CollapseInventory();
         Refresh(-1);
     }
 
@@ -64,12 +66,12 @@ public class BallQueueUI : MonoBehaviour
         expanded = !expanded;
         inventoryPanel.SetActive(expanded);
         Refresh(-1);
-        if (expanded) TutorialManager.Inst?.OnDropOrderOpened();
+        TutorialManager.Inst?.OnNextPressed();
     }
 
     internal void CollapseInventory()
     {
-        if (!expanded) return;
+        if (showOrderByDefault || !expanded) return;
         expanded = false;
         inventoryPanel.SetActive(false);
     }
@@ -85,7 +87,7 @@ public class BallQueueUI : MonoBehaviour
         nextIcon.sprite = GetSprite(SpawnManager.Inst.getNextBall());
         nextIcon.enabled = nextIcon.sprite != null;
         SetLockBadge(nextIcon, ref nextLockBadge, GetLockSprite(0, levels, locks));
-        if (TutorialManager.Inst != null && levels.Count == 0 && expanded)
+        if (!showOrderByDefault && TutorialManager.Inst != null && levels.Count == 0 && expanded)
         {
             expanded = false;
             inventoryPanel.SetActive(false);

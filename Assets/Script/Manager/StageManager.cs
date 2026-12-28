@@ -35,10 +35,6 @@ public class StageManager : MonoBehaviour
 
     private readonly Dictionary<TextAsset, StageDatabase> loadedChunks = new Dictionary<TextAsset, StageDatabase>();
     private int activeMapId;
-    [Header("시작 카운트다운")]
-    [SerializeField, Min(0f)] private float startCountdownSeconds = 3f;
-
-    private float settleTimer;
     private float holdTimer;
     private bool stageReady;
     private Coroutine stageRoutine;
@@ -61,15 +57,13 @@ public class StageManager : MonoBehaviour
     private readonly StageTurnUndo turnUndo = new StageTurnUndo();
     [SerializeField, Min(-1)] private int maxUndoCount = -1;
     public int FreeUndoCount => turnUndo.FreeUses;
-    public bool CanUndo => stageReady && !IsSettling && !IsCleared && turnUndo.CanRestore &&
+    public bool CanUndo => stageReady && !IsCleared && turnUndo.CanRestore &&
         GameManager.Inst != null && !GameManager.Inst.gamePaused &&
         SpawnManager.Inst != null && SpawnManager.Inst.IsDropSettled;
-    public bool IsSettling => settleTimer > 0f;
-    public int CountdownSeconds => Mathf.CeilToInt(Mathf.Max(0f, settleTimer));
-    public bool AcceptsInput => stageReady && !IsSettling && !IsCheckingClear && !IsCleared && !IsAttemptFailed &&
+    public bool AcceptsInput => stageReady && !IsCheckingClear && !IsCleared && !IsAttemptFailed &&
         GameManager.Inst != null && !GameManager.Inst.gameOver && !GameManager.Inst.gamePaused;
     public float HoldProgress => holdTime > 0f ? Mathf.Clamp01(holdTimer / holdTime) : 1f;
-    public bool IsCheckingClear => stageReady && !IsSettling && !IsCleared && holdTimer > 0f;
+    public bool IsCheckingClear => stageReady && !IsCleared && holdTimer > 0f;
 
     private void Awake()
     {
@@ -162,14 +156,6 @@ public class StageManager : MonoBehaviour
                 JsonUtility.ToJson(definition) + "|" + weights)));
     }
 
-    private void Update()
-    {
-        if (GameManager.Inst == null || GameManager.Inst.gameOver || GameManager.Inst.gamePaused)
-            return;
-        if (settleTimer > 0f)
-            settleTimer = Mathf.Max(0f, settleTimer - Time.deltaTime);
-    }
-
     private void FixedUpdate()
     {
         if (GameManager.Inst == null ||
@@ -178,7 +164,6 @@ public class StageManager : MonoBehaviour
             IsCleared ||
             IsAttemptFailed ||
             !stageReady ||
-            IsSettling ||
             ScaleSystem.Inst == null ||
             SpawnManager.Inst == null)
         {
@@ -332,7 +317,7 @@ public class StageManager : MonoBehaviour
     // 스테이지 시작: 랜덤 배치 대신 JSON에 정의된 공과 월드 좌표를 사용한다.
     public void BeginStage()
     {
-        StartStageRoutine(BeginStageRoutine(showCountdown: true));
+        StartStageRoutine(BeginStageRoutine());
     }
 
     private void StartStageRoutine(IEnumerator routine)
@@ -341,7 +326,7 @@ public class StageManager : MonoBehaviour
         stageRoutine = StartCoroutine(routine);
     }
 
-    private IEnumerator BeginStageRoutine(bool showCountdown)
+    private IEnumerator BeginStageRoutine()
     {
         if (GameManager.Inst == null || SpawnManager.Inst == null)
         {
@@ -354,7 +339,6 @@ public class StageManager : MonoBehaviour
         exhaustedTimer = 0f;
         stageReady = false;
         holdTimer = 0f;
-        settleTimer = 0f;
 
         ClearBalls();
         ballDataByInstance.Clear();
@@ -368,7 +352,6 @@ public class StageManager : MonoBehaviour
         if (stageData == null)
         {
             Debug.LogError($"StageManager: JSON에서 Stage {Stage} 데이터를 찾지 못했습니다. 공을 생성하지 않습니다.");
-            settleTimer = 0f;
             yield break;
         }
 
@@ -399,7 +382,6 @@ public class StageManager : MonoBehaviour
 
         Physics2D.SyncTransforms();
         stageReady = true;
-        settleTimer = showCountdown ? Mathf.Max(startCountdownSeconds, stageData.settleTime, 0f) : 0f;
         OnStageStarted?.Invoke(Stage);
         stageRoutine = null;
         if (SaveManager.Inst != null) SaveManager.Inst.SaveGame();
@@ -611,7 +593,7 @@ public class StageManager : MonoBehaviour
             return;
 
         GameManager.Inst.ResetGameOver();
-        StartStageRoutine(BeginStageRoutine(showCountdown: false));
+        BeginStage();
     }
 
     internal void CaptureUndo(GameObject preview)

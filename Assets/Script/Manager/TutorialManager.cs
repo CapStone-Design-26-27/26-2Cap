@@ -163,7 +163,7 @@ public class TutorialManager : MonoBehaviour
     private void EnterInspectNext()
     {
         var queue = BallQueueUI.Inst;
-        if (queue == null)
+        if (queue == null || queue.IsOrderVisible)
         {
             EnterSelectBasket();
             return;
@@ -175,7 +175,7 @@ public class TutorialManager : MonoBehaviour
         ui.SetMessage("NEXT를 눌러보세요!");
     }
 
-    internal void OnDropOrderOpened()
+    internal void OnNextPressed()
     {
         if (step == Step.InspectNext) EnterSelectBasket();
     }
@@ -188,7 +188,8 @@ public class TutorialManager : MonoBehaviour
 
         List<Basket> all = new List<Basket>(ScaleSystem.Inst.Baskets);
         ui.SetBasketArrows(all);
-        ui.SetMessage(msgSelectBasket);
+        ui.SetMessage(BallQueueUI.Inst?.IsOrderVisible == true
+            ? "투입 순서를 보고 바구니를 눌러보세요!" : msgSelectBasket);
     }
 
     private void EnterDropBall()

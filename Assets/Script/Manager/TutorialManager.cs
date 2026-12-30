@@ -243,8 +243,7 @@ public class TutorialManager : MonoBehaviour
         SpawnManager.Inst.CancelAim();
         ScaleSystem.Inst.BeginClearPose();
 
-        PlayerPrefs.SetInt(CompletedKey, 1);
-        PlayerPrefs.Save();
+        SaveTutorialProgress();
 
         ui.HideAll();
         ui.ShowResult("튜토리얼 완료!", firstClear ? msgStartGame : msgBackToMain, ExitTutorial);
@@ -369,6 +368,19 @@ public class TutorialManager : MonoBehaviour
         cameraFocus.Focus(null);
         SetupBalls();
         EnterSettle();
+    }
+
+    private static void SaveTutorialProgress()
+    {
+        PlayerPrefs.SetInt(CompletedKey, 1);
+        PlayerPrefs.Save();
+    }
+
+    // 건너뛰면 다음 게임 시작부터 튜토리얼을 생략한다.
+    public void SkipTutorial()
+    {
+        SaveTutorialProgress();
+        SceneFlow.LoadMain();
     }
 
     // 완료 패널의 버튼. 처음 클리어면 본게임으로, 다시 한 경우면 메인 화면으로 간다.
